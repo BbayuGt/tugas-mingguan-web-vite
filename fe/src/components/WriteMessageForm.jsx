@@ -2,20 +2,32 @@ import { useState } from 'react'
 
 export default function WriteMessageForm({ onSubmitMessage, isVisible = true }) {
   const [text, setText] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [error, setError] = useState(null)
 
   if (!isVisible) return null
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!text.trim()) return
+    if (!text.trim() || submitting) return
 
-    if (onSubmitMessage) {
-      onSubmitMessage(text.trim())
+    setSubmitting(true)
+    setError(null)
+    setSubmitted(false)
+
+    try {
+      if (onSubmitMessage) {
+        await onSubmitMessage(text.trim())
+      }
+      setText('')
+      setSubmitted(true)
+      setTimeout(() => setSubmitted(false), 3000)
+    } catch (err) {
+      setError(err.message || 'Gagal mengirim pesan ke server')
+    } finally {
+      setSubmitting(false)
     }
-    setText('')
-    setSubmitted(true)
-    setTimeout(() => setSubmitted(false), 3000)
   }
 
   return (
@@ -30,16 +42,21 @@ export default function WriteMessageForm({ onSubmitMessage, isVisible = true }) 
         placeholder="Type your message into the bottle..."
         className="w-full border border-gray-300 rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-300"
       />
-      <input
+      <button
         type="button"
-        value="Submit"
+        disabled={submitting}
         onClick={handleSubmit}
-        className="btn bg-blue-100 rounded shadow hover:bg-blue-200 cursor-pointer py-2 font-medium"
-      />
+        className="btn bg-blue-100 rounded shadow hover:bg-blue-200 disabled:opacity-50 cursor-pointer py-2 font-medium"
+      >
+        {submitting ? 'Sending...' : 'Submit'}
+      </button>
       {submitted && (
         <p className="text-sm text-green-700 text-center mt-2">
           Your message has been cast into the sea!
         </p>
+      )}
+      {error && (
+        <p className="text-sm text-red-600 text-center mt-2">{error}</p>
       )}
     </div>
   )

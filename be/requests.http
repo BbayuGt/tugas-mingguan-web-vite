@@ -1,0 +1,52 @@
+@baseUrl = http://localhost:3000
+
+### 1. GET semua pesan (200 OK)
+GET {{baseUrl}}/messages
+
+### 2. GET filter pesan berdasarkan state Approved (200 OK)
+GET {{baseUrl}}/messages?state=Approved
+
+### 3. GET satu pesan berdasarkan ID (200 OK)
+GET {{baseUrl}}/messages/1
+
+### 4. POST tambah pesan baru yang valid -> menghasilkan ID 4 (201 Created)
+POST {{baseUrl}}/messages
+Content-Type: application/json
+
+{
+  "message": "Salam hangat",
+  "source": "127.0.0.1",
+  "isAnonymous": true
+}
+
+### 5. PATCH ubah state dan/atau isi pesan ID 4 (200 OK)
+PATCH {{baseUrl}}/messages/4
+Content-Type: application/json
+
+{
+  "state": "Approved",
+  "message": "Halo! (Sudah dimoderasi)"
+}
+
+### 6. DELETE hapus pesan ID 4 (200 OK)
+DELETE {{baseUrl}}/messages/4
+
+### 7. Skenario Error 1: Validasi DTO gagal jadi 400 Bad Request
+POST {{baseUrl}}/messages
+Content-Type: application/json
+
+{
+  "message": "Hi",
+  "state": "Unknown"
+}
+
+### 8. Skenario Error 2: Pesan duplikat (ConflictException) jadi 409 Conflict
+POST {{baseUrl}}/messages
+Content-Type: application/json
+
+{
+  "message": "Halo dari tepi pantai."
+}
+
+### 9. Skenario Error 3: Data tidak ditemukan (NotFoundException) jadi 404 Not Found
+GET {{baseUrl}}/messages/999

@@ -34,4 +34,22 @@ Kenapa menggunakan tailwind? karena saya lebih menyukai approach tailwind yang s
 
 ![Week 4 Admin mobile](./docs/w4-admin-mobile-landscape.png)
 
-[Week 7 external API](./docs/external.png)
+![Week 7 external API](./docs/external.png)
+
+![Tugas 9 - GET](./docs/t9-GET.png)
+
+![Tugas 9 - POST](./docs/t9-POST.png)
+
+![Tugas 9 - patch](./docs/t9-patch.png)
+
+![Tugas 9 - delete](./docs/t9-delete.png)
+
+![Tugas 9 - dashboard](./docs/t9-dashboard.png)
+
+![Tugas 9 - reject](./docs/t9-reject.png)
+
+![Tugas 9 - lint-fe](./docs/t9-lint-fe.png)
+
+![Tugas 9 - build-fe](./docs/t9-build-fe.png)
+
+
