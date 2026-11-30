@@ -1,12 +1,27 @@
 import 'dotenv/config';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  app.use(helmet());
   app.enableCors();
+
+  const loginLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+      statusCode: 429,
+      message: 'Terlalu banyak percobaan login. Coba lagi dalam 1 menit.',
+    },
+  });
+  app.use('/auth/login', loginLimiter);
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

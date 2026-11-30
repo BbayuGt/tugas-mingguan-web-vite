@@ -54,3 +54,13 @@ Kenapa menggunakan tailwind? karena saya lebih menyukai approach tailwind yang s
 
 ![Tugas 10 - CRUD](./docs/t10-CRUD.png)
 
+
+![Tugas 11 - Login](./docs/t11-login.png)
+
+![Tugas 11 - No Token (401)](./docs/t11-notoken.png)
+
+![Tugas 11 - Auth Me](./docs/t11-auth-me.png)
+
+![Tugas 11 - Stats With Auth](./docs/t11-stats-with-auth.png)
+
+![Tugas 11 - Table Users](./docs/t11-table-users.png)

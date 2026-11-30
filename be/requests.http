@@ -53,3 +53,32 @@ GET {{baseUrl}}/messages/999
 
 ### 10. GET statistik pesan (200 OK)
 GET {{baseUrl}}/stats
+
+### 11. POST register user baru (201 Created)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "moderator",
+  "email": "moderator@theshore.local",
+  "password": "Password123!"
+}
+
+### 12. POST login user -> dapatkan accessToken (200 OK)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@theshore.local",
+  "password": "Admin123!"
+}
+
+### 13. GET profil user tanpa token -> 401 Unauthorized
+GET {{baseUrl}}/auth/me
+
+### 14. GET profil user dengan Bearer token -> 200 OK
+GET {{baseUrl}}/auth/me
+Authorization: Bearer <accessToken>
+
+### 15. GET stats tanpa token -> 401 Unauthorized
+GET {{baseUrl}}/stats

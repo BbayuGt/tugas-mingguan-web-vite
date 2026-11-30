@@ -1,9 +1,26 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  const userCount = await prisma.user.count();
+  if (userCount === 0) {
+    const hashedPassword = await bcrypt.hash('Admin123!', 10);
+    await prisma.user.create({
+      data: {
+        username: 'admin',
+        email: 'admin@theshore.local',
+        password: hashedPassword,
+        role: 'admin',
+      },
+    });
+    console.log('Seeded default admin user (admin@theshore.local).');
+  } else {
+    console.log(`Database already has ${userCount} user(s), skipping user seed.`);
+  }
+
   const count = await prisma.message.count();
   if (count > 0) {
     console.log(`Database already has ${count} message(s), skipping seed.`);

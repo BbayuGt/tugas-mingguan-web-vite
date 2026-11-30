@@ -1,10 +1,14 @@
+import { getAuthToken } from './authApi'
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
 async function request(path, options = {}) {
+  const token = getAuthToken()
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },
   })
@@ -16,7 +20,9 @@ async function request(path, options = {}) {
     const errorMessage = Array.isArray(rawMessage)
       ? rawMessage.join(', ')
       : rawMessage || `Request failed (${res.status})`
-    throw new Error(errorMessage)
+    const err = new Error(errorMessage)
+    err.status = res.status
+    throw err
   }
 
   return data
@@ -25,6 +31,10 @@ async function request(path, options = {}) {
 export function fetchMessages(state) {
   const query = state ? `?state=${encodeURIComponent(state)}` : ''
   return request(`/messages${query}`)
+}
+
+export function fetchStats() {
+  return request('/stats')
 }
 
 export function createMessage(payload) {
