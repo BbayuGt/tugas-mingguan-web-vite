@@ -50,3 +50,6 @@ Content-Type: application/json
 
 ### 9. Skenario Error 3: Data tidak ditemukan (NotFoundException) jadi 404 Not Found
 GET {{baseUrl}}/messages/999
+
+### 10. GET statistik pesan (200 OK)
+GET {{baseUrl}}/stats

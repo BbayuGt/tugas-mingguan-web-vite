@@ -52,4 +52,5 @@ Kenapa menggunakan tailwind? karena saya lebih menyukai approach tailwind yang s
 
 ![Tugas 9 - build-fe](./docs/t9-build-fe.png)
 
+![Tugas 10 - CRUD](./docs/t10-CRUD.png)
 
