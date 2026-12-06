@@ -1,6 +1,7 @@
+import { memo } from 'react'
 import AdminRow from './AdminRow'
 
-export default function AdminTable({
+export default memo(function AdminTable({
   items,
   onApprove,
   onReject,
@@ -36,4 +37,4 @@ export default function AdminTable({
       </tbody>
     </table>
   )
-}
+})

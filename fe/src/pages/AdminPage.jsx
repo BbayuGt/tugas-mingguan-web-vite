@@ -1,7 +1,9 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AdminNav from '../components/Admin/AdminNav'
 import AdminTable from '../components/Admin/AdminTable'
+import useDebounce from '../hooks/useDebounce'
+import { filterMessages, paginateItems } from '../utils/messageUtils'
 import {
   clearAuthToken,
   fetchCurrentUser,
@@ -25,6 +27,11 @@ export default function AdminPage() {
   const [actionError, setActionError] = useState(null)
   const [newText, setNewText] = useState('')
   const [creating, setCreating] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [stateFilter, setStateFilter] = useState('All')
+  const [currentPage, setCurrentPage] = useState(1)
+  const debouncedQuery = useDebounce(searchQuery, 300)
+  const PAGE_SIZE = 10
 
   const handleUnauthorized = useCallback(
     (err) => {
@@ -38,15 +45,6 @@ export default function AdminPage() {
     [navigate],
   )
 
-  const refreshStats = useCallback(async () => {
-    try {
-      const nextStats = await fetchStats()
-      setStats(nextStats)
-    } catch (err) {
-      handleUnauthorized(err)
-    }
-  }, [handleUnauthorized])
-
   useEffect(() => {
     const token = getAuthToken()
     if (!token) {
@@ -55,7 +53,6 @@ export default function AdminPage() {
     }
 
     let isMounted = true
-    setLoading(true)
 
     Promise.all([fetchCurrentUser(), fetchStats(), fetchMessages()])
       .then(([currentUser, statsData, messagesData]) => {
@@ -77,10 +74,10 @@ export default function AdminPage() {
     }
   }, [navigate, handleUnauthorized])
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     clearAuthToken()
     navigate('/login')
-  }
+  }, [navigate])
 
   const handleCreate = async (e) => {
     e.preventDefault()
@@ -103,7 +100,7 @@ export default function AdminPage() {
     }
   }
 
-  const handleStateChange = async (id, state) => {
+  const handleStateChange = useCallback(async (id, state) => {
     setActionError(null)
     try {
       const updated = await updateMessage(id, { state })
@@ -113,9 +110,19 @@ export default function AdminPage() {
     } catch (err) {
       setActionError(err.message)
     }
-  }
+  }, [])
 
-  const handleEdit = async (id, message) => {
+  const handleApprove = useCallback(
+    (id) => handleStateChange(id, 'Approved'),
+    [handleStateChange],
+  )
+
+  const handleReject = useCallback(
+    (id) => handleStateChange(id, 'Rejected'),
+    [handleStateChange],
+  )
+
+  const handleEdit = useCallback(async (id, message) => {
     setActionError(null)
     try {
       const updated = await updateMessage(id, { message })
@@ -127,9 +134,9 @@ export default function AdminPage() {
       setActionError(err.message)
       return false
     }
-  }
+  }, [])
 
-  const handleDelete = async (id) => {
+  const handleDelete = useCallback(async (id) => {
     setActionError(null)
     try {
       await deleteMessage(id)
@@ -137,7 +144,21 @@ export default function AdminPage() {
     } catch (err) {
       setActionError(err.message)
     }
-  }
+  }, [])
+
+  const filteredMessages = useMemo(
+    () =>
+      filterMessages(messages, {
+        query: debouncedQuery,
+        state: stateFilter,
+      }),
+    [messages, debouncedQuery, stateFilter],
+  )
+
+  const pagination = useMemo(
+    () => paginateItems(filteredMessages, currentPage, PAGE_SIZE),
+    [filteredMessages, currentPage],
+  )
 
   return (
     <div className="min-h-screen bg-white font-sans text-gray-900">
@@ -188,6 +209,32 @@ export default function AdminPage() {
           </p>
         )}
 
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              setCurrentPage(1)
+            }}
+            placeholder="Cari pesan atau source..."
+            className="flex-1 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          />
+          <select
+            value={stateFilter}
+            onChange={(e) => {
+              setStateFilter(e.target.value)
+              setCurrentPage(1)
+            }}
+            className="border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+          >
+            <option value="All">Semua Status</option>
+            <option value="Approved">Approved</option>
+            <option value="Waiting for approval">Waiting for approval</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+
         <div className="flex justify-center overflow-x-auto">
           {loading ? (
             <p className="text-gray-500 py-4">Memuat data dari server...</p>
@@ -195,14 +242,43 @@ export default function AdminPage() {
             <p className="text-red-500 py-4">Gagal memuat data: {loadError}</p>
           ) : (
             <AdminTable
-              items={messages}
-              onApprove={(id) => handleStateChange(id, 'Approved')}
-              onReject={(id) => handleStateChange(id, 'Rejected')}
+              items={pagination.items}
+              onApprove={handleApprove}
+              onReject={handleReject}
               onEdit={handleEdit}
               onDelete={handleDelete}
             />
           )}
         </div>
+
+        {!loading && !loadError && pagination.totalItems > 0 && (
+          <div className="flex items-center justify-between text-sm text-gray-600 pt-2">
+            <span>
+              Halaman {pagination.page} dari {pagination.totalPages} (
+              {pagination.totalItems} pesan)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={!pagination.hasPrev}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-100 disabled:opacity-40 cursor-pointer"
+              >
+                Sebelumnya
+              </button>
+              <button
+                type="button"
+                disabled={!pagination.hasNext}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))
+                }
+                className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-100 disabled:opacity-40 cursor-pointer"
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   )

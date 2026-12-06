@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
+import { validateMessage } from '../utils/messageUtils'
 
-export default function WriteMessageForm({ onSubmitMessage, isVisible = true }) {
+export default memo(function WriteMessageForm({ onSubmitMessage, isVisible = true }) {
   const [text, setText] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -10,7 +11,13 @@ export default function WriteMessageForm({ onSubmitMessage, isVisible = true }) 
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!text.trim() || submitting) return
+    if (submitting) return
+
+    const result = validateMessage(text)
+    if (!result.valid) {
+      setError(result.error)
+      return
+    }
 
     setSubmitting(true)
     setError(null)
@@ -18,7 +25,7 @@ export default function WriteMessageForm({ onSubmitMessage, isVisible = true }) 
 
     try {
       if (onSubmitMessage) {
-        await onSubmitMessage(text.trim())
+        await onSubmitMessage(result.cleaned)
       }
       setText('')
       setSubmitted(true)
@@ -60,4 +67,4 @@ export default function WriteMessageForm({ onSubmitMessage, isVisible = true }) 
       )}
     </div>
   )
-}
+})

@@ -1,4 +1,6 @@
-export default function MainContent({ message, onNextMessage }) {
+import { memo } from 'react'
+
+export default memo(function MainContent({ message, onNextMessage }) {
   return (
     <div
       id="main-content"
@@ -9,4 +11,4 @@ export default function MainContent({ message, onNextMessage }) {
       <p>{message || 'A bottle wash on the shore near you...'}</p>
     </div>
   )
-}
+})

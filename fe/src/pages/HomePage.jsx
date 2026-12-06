@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import Header from '../components/Header'
 import MainContent from '../components/MainContent'
 import MessageControl from '../components/MessageControl'
@@ -33,21 +33,21 @@ export default function HomePage() {
     }
   }, [])
 
-  const handleNextMessage = () => {
+  const handleNextMessage = useCallback(() => {
     setMessageIndex((prev) => (prev + 1) % messages.length)
-  }
+  }, [messages.length])
 
-  const handleToggleForm = () => {
+  const handleToggleForm = useCallback(() => {
     setIsFormOpen((prev) => !prev)
-  }
+  }, [])
 
-  const handleSubmit = async (text) => {
+  const handleSubmit = useCallback(async (text) => {
     await createMessage({
       message: text,
       source: '127.0.0.1',
       isAnonymous: true,
     })
-  }
+  }, [])
 
   return (
     <div className="shore-app">

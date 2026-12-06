@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 
-export default function AdminRow({
+export default memo(function AdminRow({
   item,
   onApprove,
   onReject,
@@ -96,4 +96,4 @@ export default function AdminRow({
       </td>
     </tr>
   )
-}
+})

@@ -1,4 +1,6 @@
-export default function MessageControl({ isFormOpen, onToggleForm }) {
+import { memo } from 'react'
+
+export default memo(function MessageControl({ isFormOpen, onToggleForm }) {
   return (
     <div id="control">
       <p>Tap the screen to view.</p>
@@ -15,4 +17,4 @@ export default function MessageControl({ isFormOpen, onToggleForm }) {
       </a>
     </div>
   )
-}
+})
