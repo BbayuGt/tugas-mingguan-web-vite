@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import AdminNav from '../components/Admin/AdminNav'
 import AdminTable from '../components/Admin/AdminTable'
 import useDebounce from '../hooks/useDebounce'
+import { suggestModeration } from '../api/aiApi'
 import { filterMessages, paginateItems } from '../utils/messageUtils'
 import {
   clearAuthToken,
@@ -30,6 +31,11 @@ export default function AdminPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [stateFilter, setStateFilter] = useState('All')
   const [currentPage, setCurrentPage] = useState(1)
+  const [aiInput, setAiInput] = useState('')
+  const [aiTargetId, setAiTargetId] = useState(null)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState(null)
+  const [aiDraft, setAiDraft] = useState(null)
   const debouncedQuery = useDebounce(searchQuery, 300)
   const PAGE_SIZE = 10
 
@@ -146,6 +152,67 @@ export default function AdminPage() {
     }
   }, [])
 
+  const runAiAnalysis = useCallback(
+    async (text, targetId = null) => {
+      const trimmed = text.trim()
+      if (!trimmed || aiLoading) return
+
+      setAiLoading(true)
+      setAiError(null)
+      setAiDraft(null)
+      setAiTargetId(targetId)
+
+      try {
+        const result = await suggestModeration(trimmed)
+        setAiDraft(result)
+      } catch (err) {
+        if (handleUnauthorized(err)) return
+        setAiError(err.message || 'Gagal menghubungi layanan AI.')
+      } finally {
+        setAiLoading(false)
+      }
+    },
+    [aiLoading, handleUnauthorized],
+  )
+
+  const handleAiRowSuggest = useCallback(
+    (item) => {
+      setAiInput(item.message)
+      void runAiAnalysis(item.message, item.id)
+    },
+    [runAiAnalysis],
+  )
+
+  const handleConfirmAiDraft = useCallback(async () => {
+    if (!aiDraft) return
+    if (aiTargetId !== null) {
+      await handleStateChange(aiTargetId, aiDraft.suggestedState)
+      setAiDraft(null)
+      setAiTargetId(null)
+      return
+    }
+
+    const trimmed = aiInput.trim()
+    if (!trimmed) return
+    setActionError(null)
+    try {
+      const created = await createMessage({
+        message: trimmed,
+        source: '127.0.0.1',
+        isAnonymous: true,
+      })
+      const updated =
+        aiDraft.suggestedState !== created.state
+          ? await updateMessage(created.id, { state: aiDraft.suggestedState })
+          : created
+      setMessages((prev) => [...prev, updated])
+      setAiInput('')
+      setAiDraft(null)
+    } catch (err) {
+      setActionError(err.message)
+    }
+  }, [aiDraft, aiTargetId, aiInput, handleStateChange])
+
   const filteredMessages = useMemo(
     () =>
       filterMessages(messages, {
@@ -209,6 +276,86 @@ export default function AdminPage() {
           </p>
         )}
 
+        <section className="border border-indigo-200 rounded-lg p-4 bg-indigo-50/50 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-indigo-950">
+              AI Moderation Assistant (Draf Human-in-the-Loop)
+            </h2>
+            {aiTargetId !== null && (
+              <span className="text-xs text-indigo-700">
+                Target: Pesan #{aiTargetId}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={aiInput}
+              onChange={(e) => {
+                setAiInput(e.target.value)
+                if (aiTargetId !== null) setAiTargetId(null)
+              }}
+              placeholder="Masukkan teks pesan atau klik tombol AI pada tabel..."
+              className="flex-1 border border-gray-300 bg-white rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
+            />
+            <button
+              type="button"
+              disabled={aiLoading || !aiInput.trim()}
+              onClick={() => void runAiAnalysis(aiInput, aiTargetId)}
+              className="rounded bg-indigo-700 text-white px-4 py-2 text-sm font-medium hover:bg-indigo-800 disabled:opacity-50 cursor-pointer"
+            >
+              {aiLoading ? 'Menganalisa...' : 'Analisa dengan AI'}
+            </button>
+          </div>
+
+          {aiError && (
+            <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
+              {aiError}
+            </p>
+          )}
+
+          {aiDraft && (
+            <div className="bg-white border border-indigo-200 rounded p-3 space-y-2 text-sm">
+              <div className="flex flex-wrap gap-2 items-center">
+                <span className="font-semibold text-gray-700">Saran Status:</span>
+                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-900">
+                  {aiDraft.suggestedState}
+                </span>
+                <span className="text-gray-500">
+                  Kategori: <strong>{aiDraft.category}</strong>
+                </span>
+                <span className="text-gray-500">
+                  Confidence: <strong>{aiDraft.confidence}</strong>
+                </span>
+              </div>
+              <p className="text-gray-700">
+                <span className="font-semibold">Alasan:</span> {aiDraft.reason}
+              </p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleConfirmAiDraft()}
+                  className="rounded bg-emerald-600 text-white px-3 py-1.5 text-xs font-medium hover:bg-emerald-700 cursor-pointer"
+                >
+                  {aiTargetId !== null
+                    ? 'Konfirmasi & Terapkan Status'
+                    : 'Konfirmasi & Simpan ke Database'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiDraft(null)
+                    setAiTargetId(null)
+                  }}
+                  className="rounded border border-gray-300 px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-100 cursor-pointer"
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             type="search"
@@ -247,6 +394,7 @@ export default function AdminPage() {
               onReject={handleReject}
               onEdit={handleEdit}
               onDelete={handleDelete}
+              onAiSuggest={handleAiRowSuggest}
             />
           )}
         </div>

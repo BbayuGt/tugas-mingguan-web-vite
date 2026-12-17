@@ -22,6 +22,18 @@ async function bootstrap() {
     },
   });
   app.use('/auth/login', loginLimiter);
+
+  const aiLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 20,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+      statusCode: 429,
+      message: 'Terlalu banyak permintaan AI. Coba lagi dalam 1 menit.',
+    },
+  });
+  app.use('/ai', aiLimiter);
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

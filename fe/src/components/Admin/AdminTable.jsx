@@ -7,6 +7,7 @@ export default memo(function AdminTable({
   onReject,
   onEdit,
   onDelete,
+  onAiSuggest,
 }) {
   if (!items || items.length === 0) {
     return <p className="text-gray-500 py-4">Belum ada pesan.</p>
@@ -32,6 +33,7 @@ export default memo(function AdminTable({
             onReject={onReject}
             onEdit={onEdit}
             onDelete={onDelete}
+            onAiSuggest={onAiSuggest}
           />
         ))}
       </tbody>

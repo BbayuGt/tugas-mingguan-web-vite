@@ -6,6 +6,7 @@ export default memo(function AdminRow({
   onReject,
   onEdit,
   onDelete,
+  onAiSuggest,
 }) {
   const [isEditing, setIsEditing] = useState(false)
   const [draftMessage, setDraftMessage] = useState(item.message)
@@ -91,6 +92,14 @@ export default memo(function AdminRow({
             >
               Delete
             </button>
+            {onAiSuggest && (
+              <button
+                onClick={() => onAiSuggest(item)}
+                className="rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-900 shadow px-3 py-1.5 cursor-pointer transition-colors"
+              >
+                AI
+              </button>
+            )}
           </>
         )}
       </td>
