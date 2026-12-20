@@ -3,19 +3,61 @@ services:
     image: postgres:16-alpine
     container_name: the-shore-postgres
     restart: unless-stopped
-    ports:
-      - '5432:5432'
     environment:
-      POSTGRES_USER: shore_user
-      POSTGRES_PASSWORD: shore_password
-      POSTGRES_DB: the_shore
+      POSTGRES_USER: ${POSTGRES_USER:-shore_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shore_password}
+      POSTGRES_DB: ${POSTGRES_DB:-the_shore}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U shore_user -d the_shore']
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-shore_user} -d ${POSTGRES_DB:-the_shore}']
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - internal
+
+  be:
+    build:
+      context: ./be
+    container_name: the-shore-be
+    restart: unless-stopped
+    env_file:
+      - ./be/.env
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-shore_user}:${POSTGRES_PASSWORD:-shore_password}@postgres:5432/${POSTGRES_DB:-the_shore}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+
+  fe:
+    build:
+      context: ./fe
+      args:
+        VITE_API_URL: /api/v1
+    container_name: the-shore-fe
+    restart: unless-stopped
+    depends_on:
+      - be
+    networks:
+      - proxy
+      - internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.the-shore.rule=Host(`shore.uwuu.dev`)"
+      - "traefik.http.routers.the-shore.entrypoints=websecure"
+      - "traefik.http.routers.the-shore.tls.certresolver=myresolver"
+      - "traefik.http.services.the-shore.loadbalancer.server.port=80"
+
+networks:
+  proxy:
+    external: true
+  internal:
+    driver: bridge
 
 volumes:
   postgres_data:
